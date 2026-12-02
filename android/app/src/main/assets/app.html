@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tag Bench</title>
+<style>
+:root{
+  --ink:#121418; --ink2:#4a5060; --ink3:#868c99; --line:#e6e8ee; --soft:#f5f6f9;
+  --accent:#2346f5; --accent-soft:#eaeeff; --good:#12805c; --good-soft:#e5f5ee;
+  --warn:#a45a00; --warn-soft:#fff3e0; --bad:#c62828; --bad-soft:#fdecec;
+  --r:16px; --mono:ui-monospace,"Roboto Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#fff;color:var(--ink);font:16px/1.45 system-ui,Roboto,"Segoe UI",sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{max-width:680px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 8px}
+header h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-.02em}
+header h1 span{color:var(--accent)}
+.pill{font-size:12.5px;font-weight:600;padding:5px 10px;border-radius:99px;background:var(--good-soft);color:var(--good)}
+.pill.off{background:var(--bad-soft);color:var(--bad)}
+main{flex:1;padding:6px 16px 110px}
+.view{display:none}.view.on{display:block}
+h2{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);margin:22px 2px 8px}
+.card{border:1px solid var(--line);border-radius:var(--r);padding:16px;background:#fff;margin-bottom:12px}
+.muted{color:var(--ink3);font-size:14px}
+.mono{font-family:var(--mono);font-size:14px;word-break:break-all}
+.row{display:flex;gap:10px;align-items:center}
+.row.wrap{flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+.btn{appearance:none;border:0;border-radius:12px;padding:12px 16px;font-weight:650;background:var(--soft);cursor:pointer;min-height:46px}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.big{width:100%;padding:16px;font-size:17px;border-radius:14px}
+.btn.danger{background:var(--bad-soft);color:var(--bad)}
+.btn.ghost{background:transparent;border:1px solid var(--line)}
+.btn.sm{min-height:38px;padding:8px 12px;font-size:14px;border-radius:10px}
+.btn:disabled{opacity:.45}
+.btn svg{width:18px;height:18px;vertical-align:-3px;margin-right:4px}
+.icon-btn{appearance:none;border:0;background:var(--soft);border-radius:10px;width:40px;height:40px;display:grid;place-items:center;cursor:pointer;flex:none}
+.icon-btn svg{width:20px;height:20px}
+.badge{display:inline-block;font-size:12.5px;font-weight:650;padding:4px 9px;border-radius:99px;background:var(--soft);color:var(--ink2);margin:0 6px 6px 0}
+.badge.good{background:var(--good-soft);color:var(--good)}
+.badge.bad{background:var(--bad-soft);color:var(--bad)}
+.badge.acc{background:var(--accent-soft);color:var(--accent)}
+
+/* scan prompt */
+.scan{text-align:center;padding:34px 18px 30px}
+.radar{position:relative;width:132px;height:132px;margin:0 auto 18px}
+.radar i{position:absolute;inset:0;border-radius:50%;border:2px solid var(--accent);opacity:0;animation:ping 2.4s infinite}
+.radar i:nth-child(2){animation-delay:.8s}.radar i:nth-child(3){animation-delay:1.6s}
+.radar b{position:absolute;inset:38px;border-radius:14px;background:var(--accent);display:grid;place-items:center}
+.radar b svg{width:30px;height:30px}
+@keyframes ping{0%{transform:scale(.45);opacity:.9}100%{transform:scale(1);opacity:0}}
+@media (prefers-reduced-motion:reduce){.radar i{animation:none;opacity:.25}}
+.scan h3{margin:0 0 6px;font-size:20px}
+
+/* result */
+.chip-name{font-size:21px;font-weight:800;letter-spacing:-.01em;margin:0 0 4px}
+.bar{height:8px;border-radius:99px;background:var(--soft);overflow:hidden;margin:10px 0 6px}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.rec{display:flex;gap:12px;align-items:flex-start}
+.rec .ico{width:40px;height:40px;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;flex:none}
+.rec .ico svg{width:20px;height:20px}
+.rec .t{font-size:13px;color:var(--ink3);font-weight:600}
+.rec .v{font-size:16px;word-break:break-word;white-space:pre-wrap}
+.rec .acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14.5px}
+.kv dt{color:var(--ink3)}.kv dd{margin:0;font-family:var(--mono);word-break:break-all}
+details{border:1px solid var(--line);border-radius:var(--r);margin-bottom:12px}
+details summary{padding:14px 16px;font-weight:650;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
+details summary::after{content:"+";color:var(--ink3);font-weight:700}
+details[open] summary::after{content:"−"}
+details .in{padding:0 16px 16px}
+.dump{font-family:var(--mono);font-size:13px;line-height:1.7}
+.dump span{color:var(--ink3);display:inline-block;width:3.4em}
+.note{background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:8px}
+
+/* write */
+.types{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.type{appearance:none;border:1px solid var(--line);background:#fff;border-radius:14px;padding:14px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13.5px;font-weight:600;cursor:pointer}
+.type svg{width:22px;height:22px;color:var(--accent)}
+.presets{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.preset{flex:none;border:1px solid var(--line);border-radius:99px;padding:9px 14px;background:#fff;font-weight:600;font-size:14px;cursor:pointer;max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toggle{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.toggle:first-child{border-top:0}
+.toggle .grow b{display:block;font-weight:650}
+.sw{appearance:none;width:50px;height:30px;border-radius:99px;background:#d5d8e0;position:relative;flex:none;cursor:pointer;transition:background .15s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
+.sw:checked{background:var(--accent)}.sw:checked::after{transform:translateX(20px)}
+.sw.red:checked{background:var(--bad)}
+.size{font-size:14px;color:var(--ink2);margin:4px 2px 12px}
+.size.over{color:var(--bad);font-weight:600}
+.empty{border:1.5px dashed var(--line);border-radius:var(--r);padding:20px;text-align:center;color:var(--ink3);margin-bottom:12px}
+
+/* tools */
+.tool{display:flex;gap:14px;align-items:center;width:100%;text-align:left;appearance:none;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:10px;cursor:pointer}
+.tool .ico{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--accent-soft);color:var(--accent)}
+.tool .ico.red{background:var(--bad-soft);color:var(--bad)}
+.tool .ico svg{width:22px;height:22px}
+.tool b{display:block;font-size:16.5px}
+
+/* history */
+.search{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px;background:var(--soft)}
+.hitem{display:flex;gap:12px;align-items:center;padding:13px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.hitem .ico{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex:none;background:var(--soft);color:var(--ink2)}
+.hitem .ico.w{background:var(--accent-soft);color:var(--accent)}
+.hitem .ico.x{background:var(--bad-soft);color:var(--bad)}
+.hitem .ico svg{width:19px;height:19px}
+.hitem b{display:block;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hitem .muted{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+
+/* nav */
+nav{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:6px 8px calc(8px + env(safe-area-inset-bottom))}
+nav .in{max-width:680px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav button{appearance:none;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;font-size:12.5px;font-weight:600;color:var(--ink3);cursor:pointer}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--accent)}
+nav button.on svg{background:var(--accent-soft);border-radius:99px;padding:3px 14px;width:52px;height:30px}
+
+/* sheets */
+.scrim{position:fixed;inset:0;background:rgba(18,20,24,.38);display:none;z-index:20}
+.scrim.on{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:#fff;border-radius:22px 22px 0 0;max-height:92dvh;overflow:auto;transform:translateY(105%);transition:transform .22s ease;padding:10px 18px calc(18px + env(safe-area-inset-bottom))}
+.sheet.on{transform:none}
+.sheet .inner{max-width:640px;margin:0 auto}
+.grab{width:42px;height:5px;border-radius:99px;background:var(--line);margin:4px auto 12px}
+.sheet h3{margin:0 0 4px;font-size:20px}
+label.f{display:block;font-size:14px;font-weight:600;color:var(--ink2);margin:12px 0 6px}
+.in-f{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--soft);font-size:16px}
+textarea.in-f{min-height:90px;resize:vertical}
+.seg{display:flex;background:var(--soft);border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;appearance:none;border:0;background:none;border-radius:9px;padding:10px;font-weight:600;font-size:14px;cursor:pointer}
+.seg button.on{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);color:var(--accent)}
+.err{color:var(--bad);font-size:14px;font-weight:600;margin-top:10px;min-height:1em}
+.wait{text-align:center;padding:10px 0 6px}
+.wait .radar{width:110px;height:110px}
+.wait .radar b{inset:32px}
+.result{border-radius:14px;padding:12px 14px;margin:12px 0;font-weight:600;font-size:15px;display:none;text-align:left}
+.result.on{display:block}
+.result.good{background:var(--good-soft);color:var(--good)}
+.result.bad{background:var(--bad-soft);color:var(--bad)}
+.count{font-size:40px;font-weight:800;color:var(--accent);line-height:1}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:11px 16px;border-radius:12px;font-size:14.5px;opacity:0;pointer-events:none;transition:.2s;z-index:40;max-width:88vw;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.space{height:10px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Tag<span>Bench</span></h1>
+    <span class="pill" id="nfcPill">NFC on</span>
+  </header>
+  <main>
+    <section class="view on" id="v-read"></section>
+    <section class="view" id="v-write"></section>
+    <section class="view" id="v-tools"></section>
+    <section class="view" id="v-history"></section>
+  </main>
+</div>
+
+<nav><div class="in">
+  <button data-tab="read" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 8.5a5 5 0 0 1 0 7M9.5 6a9 9 0 0 1 0 12M2.5 11v2"/><rect x="13" y="4" width="8" height="16" rx="2"/></svg>Read</button>
+  <button data-tab="write"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>Write</button>
+  <button data-tab="tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-.5-.5-2.5z"/></svg>Tools</button>
+  <button data-tab="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History</button>
+</div></nav>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet"><div class="inner" id="sheetIn"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ---------- native bridge (falls back to a do-nothing stub in a desktop browser) ---------- */
+const N = window.Native || {
+  load:()=>localStorage.getItem("tb")||"", save:s=>localStorage.setItem("tb",s), nfcState:()=>"on",
+  openNfcSettings(){}, setVibrate(){}, setMode:()=>"", measure:()=>JSON.stringify({ok:true,bytes:0}),
+  toast:m=>toast(m), copy(){}, share(){}, open(){}, openApp(){}, exportFile:()=>"Saved"
+};
+
+/* ---------- icons ---------- */
+const I = {
+  uri:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  text:'<path d="M5 6h14M5 12h14M5 18h9"/>',
+  phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+  sms:'<path d="M4 5h16v11H9l-5 4z"/>',
+  email:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+  wifi:'<path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.5" r="1"/>',
+  contact:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  geo:'<path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+  app:'<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+  raw:'<path d="M8 6l-5 6 5 6M16 6l5 6-5 6"/>',
+  empty:'<circle cx="12" cy="12" r="8"/><path d="M6 18L18 6"/>',
+  tag:'<rect x="5" y="3" width="14" height="18" rx="3"/><circle cx="12" cy="8" r="1.5"/>',
+  copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+  erase:'<path d="M20 20H9l-5-5 10-10 7 7-6 6"/><path d="M8.5 9.5l6 6"/>',
+  lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  vib:'<rect x="7" y="4" width="10" height="16" rx="2"/><path d="M3 9v6M21 9v6"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+  x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+  up:'<path d="M12 19V5M6 11l6-6 6 6"/>',
+  nfc:'<path d="M7 8.5a5 5 0 0 1 0 7M10.5 6a9 9 0 0 1 0 12M14 3.5a13 13 0 0 1 0 17"/>'
+};
+const svg = (k, sw=2) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${I[k]||I.raw}</svg>`;
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $ = id => document.getElementById(id);
+const js = x => esc(JSON.stringify(x));
+
+/* ---------- record types for writing ---------- */
+const TYPES = {
+  url:{label:"Link", icon:"uri", fields:[["url","Web address","text","bar-mats.co.uk"]]},
+  text:{label:"Text", icon:"text", fields:[["text","Text","area","Anything you like"]]},
+  phone:{label:"Phone", icon:"phone", fields:[["number","Phone number","tel","07700 900123"]]},
+  sms:{label:"Text message", icon:"sms", fields:[["number","Send to","tel","07700 900123"],["body","Message (optional)","area",""]]},
+  email:{label:"Email", icon:"email", fields:[["to","Email address","email","name@example.com"],["subject","Subject (optional)","text",""],["body","Message (optional)","area",""]]},
+  wifi:{label:"Wi-Fi", icon:"wifi", fields:[["ssid","Network name","text",""],["security","Security","seg",""],["password","Password","text",""]]},
+  contact:{label:"Contact", icon:"contact", fields:[["name","Name","text",""],["org","Company (optional)","text",""],["tel","Phone (optional)","tel",""],["email","Email (optional)","email",""],["web","Website (optional)","text",""]]},
+  geo:{label:"Location", icon:"geo", fields:[["place","Address or coordinates","text","7 Carrier Street, Halifax"]]},
+  app:{label:"Open an app", icon:"app", fields:[["package","App package name","text","com.whatsapp"]]}
+};
+function recSummary(r){
+  if(r.raw) return "Copied tag data";
+  switch(r.kind){
+    case "url": return r.url; case "text": return r.text; case "phone": return r.number;
+    case "sms": return r.number + (r.body?": "+r.body:""); case "email": return r.to + (r.subject?" ("+r.subject+")":"");
+    case "wifi": return r.ssid + (r.security==="open"?" (open)":""); case "contact": return r.name + (r.org?", "+r.org:"");
+    case "geo": return r.place; case "app": return r.package;
+  }
+  return "";
+}
+
+/* ---------- saved data ---------- */
+let D = {history:[], presets:[], settings:{vibrate:true}};
+try { const s = N.load(); if (s) D = Object.assign(D, JSON.parse(s)); } catch(e){}
+D.settings = Object.assign({vibrate:true}, D.settings||{});
+const save = () => { try { N.save(JSON.stringify(D)); } catch(e){} };
+const MAX_HISTORY = 300;
+function addHistory(r){ D.history.unshift(r); if (D.history.length > MAX_HISTORY) D.history.length = MAX_HISTORY; save(); }
+N.setVibrate(!!D.settings.vibrate);
+
+/* ---------- state ---------- */
+let tab = "read";
+let lastRead = null;
+let job = {records:[], lock:false, repeat:false, name:""};
+let waiting = null;   // {type, title, count, onRead}
+let sheetKind = null;
+
+/* ---------- toast ---------- */
+let tt;
+function toast(m){ const t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove("on"),2200); }
+function copy(text, what){ N.copy(text); toast((what||"Copied")+" to clipboard"); }
+
+/* ---------- tabs ---------- */
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => go(b.dataset.tab));
+function go(t){
+  tab = t;
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab===t));
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id==="v-"+t));
+  render();
+  window.scrollTo(0,0);
+}
+function render(){ ({read:renderRead, write:renderWrite, tools:renderTools, history:renderHistory})[tab](); }
+
+/* ---------- NFC state ---------- */
+let nfcState = "on";
+function checkNfc(){
+  try { nfcState = N.nfcState(); } catch(e){ nfcState = "on"; }
+  const p = $("nfcPill");
+  p.textContent = nfcState==="on" ? "NFC on" : nfcState==="off" ? "NFC off" : "No NFC";
+  p.classList.toggle("off", nfcState!=="on");
+}
+window.onResumeApp = () => { checkNfc(); if (tab==="read") renderRead(); };
+
+/* ---------- READ ---------- */
+function nfcOffCard(){
+  if (nfcState==="on") return "";
+  if (nfcState==="none") return `<div class="card"><b>This phone has no NFC</b><p class="muted">Tag Bench needs a phone with NFC.</p></div>`;
+  return `<div class="card"><b>NFC is switched off</b><p class="muted">Turn it on to read and write tags.</p><button class="btn primary" onclick="N.openNfcSettings()">Turn on NFC</button></div>`;
+}
+function renderRead(){
+  const v = $("v-read");
+  if (!lastRead) {
+    v.innerHTML = nfcOffCard() + `<div class="scan">
+      <div class="radar"><i></i><i></i><i></i><b><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round">${I.nfc}</svg></b></div>
+      <h3>Ready to read</h3>
+      <p class="muted">Hold a tag flat against the back of your phone and keep it still for a second.</p>
+    </div>`;
+    return;
+  }
+  v.innerHTML = nfcOffCard() + readView(lastRead, true) +
+    `<p class="muted" style="text-align:center;margin-top:18px">Tap another tag to read it.</p>`;
+}
+
+function readView(r, live){
+  const recs = r.records || [];
+  const max = r.maxSize || r.chipUserBytes || 0;
+  const used = r.used || 0;
+  let h = `<div class="card">
+    <div class="row"><div class="grow"><p class="chip-name">${esc(r.chip || (r.ndef ? r.ndefType : "Unknown chip"))}</p>
+    <div class="mono muted">${esc(r.uid||"no ID")}</div></div>
+    <button class="icon-btn" aria-label="Copy tag ID" onclick="copy(${js(r.uid||"")},'Tag ID')">${svg("copy")}</button></div>
+    <div style="margin-top:12px">`;
+  if (r.ndef) {
+    h += r.writable ? `<span class="badge good">Writable</span>` : `<span class="badge bad">Locked</span>`;
+    if (r.writable && r.canLock) h += `<span class="badge">Can be locked</span>`;
+    h += `<span class="badge">${esc(r.ndefType)}</span>`;
+  } else if (r.formatable) h += `<span class="badge acc">Blank, ready to write</span>`;
+  else h += `<span class="badge bad">Can't hold NFC data</span>`;
+  h += `<span class="badge">${esc(recs.length)} record${recs.length===1?"":"s"}</span></div>`;
+  if (max) {
+    const pct = Math.min(100, Math.round(used/max*100));
+    h += `<div class="bar"><i style="width:${pct}%"></i></div><div class="muted">Using ${used} of ${max} bytes (${pct}%)</div>`;
+  }
+  h += `</div>`;
+  (r.notes||[]).forEach(n => h += `<div class="note">${esc(n)}</div>`);
+
+  if (recs.length) {
+    h += `<h2>On this tag</h2>`;
+    recs.forEach((rec,i) => h += recordCard(rec, i));
+  } else if (r.ndef) {
+    h += `<div class="empty">This tag is empty.</div>`;
+  }
+
+  h += `<div class="row wrap" style="margin:6px 0 12px">`;
+  if (r.raw && recs.length) h += `<button class="btn sm ghost" onclick="copyFrom(${live?"lastRead":"histView"})">${svg("copy")} Copy to another tag</button>`;
+  if (recs.length) h += `<button class="btn sm ghost" onclick="presetFrom(${live?"lastRead":"histView"})">Save as preset</button>`;
+  h += `<button class="btn sm ghost" onclick="shareRead(${live?"lastRead":"histView"})">Share</button></div>`;
+
+  if (r.details && r.details.length) {
+    h += `<details><summary>Chip details</summary><div class="in"><dl class="kv">
+      <dt>Tag ID</dt><dd>${esc(r.uid)}</dd><dt>Technologies</dt><dd>${esc((r.techs||[]).join(", "))}</dd>`;
+    if (r.chipUserBytes) h += `<dt>Chip memory</dt><dd>${r.chipUserBytes} bytes</dd>`;
+    if (r.ndef) h += `<dt>NDEF space</dt><dd>${r.maxSize} bytes</dd>`;
+    r.details.forEach(d => h += `<dt>${esc(d.k)}</dt><dd>${esc(d.v)}</dd>`);
+    h += `</dl></div></details>`;
+  }
+  if (r.dump && r.dump.length) {
+    h += `<details><summary>Memory (${r.dump.length} pages)</summary><div class="in"><div class="dump">` +
+      r.dump.map(p => `<div><span>${String(p.page).padStart(3,"0")}</span>${esc(p.hex)}</div>`).join("") +
+      `</div><div class="space"></div><button class="btn sm ghost" onclick="copyDump(${live?"lastRead":"histView"})">Copy memory</button></div></details>`;
+  }
+  return h;
+}
+
+function recordInfo(rec){
+  // returns {icon,title,value,open}
+  const k = rec.kind;
+  if (k==="uri") {
+    const u = rec.value||""; const lo = u.toLowerCase();
+    if (lo.startsWith("tel:")) return {icon:"phone", title:"Phone number", value:u.slice(4), open:u};
+    if (lo.startsWith("mailto:")) return {icon:"email", title:"Email", value:decodeURIComponent(u.slice(7).replace(/\?.*/,"")), open:u};
+    if (lo.startsWith("sms:")||lo.startsWith("smsto:")) return {icon:"sms", title:"Text message", value:u.replace(/^smsto?:/i,""), open:u};
+    if (lo.startsWith("geo:")) return {icon:"geo", title:"Location", value:decodeURIComponent(u.slice(4).replace(/^0,0\?q=/,"")), open:u};
+    return {icon:"uri", title:"Link", value:u, open:/^https?:/i.test(u)?u:null};
+  }
+  if (k==="text") return {icon:"text", title:"Text"+(rec.lang?" ("+rec.lang+")":""), value:rec.value};
+  if (k==="wifi") return {icon:"wifi", title:"Wi-Fi network", value:(rec.wifi&&rec.wifi.ssid)||"(no name)"};
+  if (k==="contact") return {icon:"contact", title:"Contact card", value:vcardName(rec.value)};
+  if (k==="app") return {icon:"app", title:"Opens an app", value:rec.value};
+  if (k==="smartposter") return {icon:"uri", title:"Smart poster", value:(rec.children||[]).map(c=>c.value).filter(Boolean).join("\n")};
+  if (k==="mimetext") return {icon:"text", title:rec.mime, value:rec.value};
+  if (k==="empty") return {icon:"empty", title:"Empty record", value:""};
+  if (k==="external") return {icon:"raw", title:"External: "+rec.type, value:rec.value};
+  return {icon:"raw", title:(rec.tnf||"")+(rec.type?" "+rec.type:"")+(rec.mime?" "+rec.mime:""), value:rec.bytes+" bytes"};
+}
+function vcardName(v){ const m = /^FN:(.*)$/mi.exec(v||""); return m ? m[1].trim() : "Contact"; }
+
+function recordCard(rec, i){
+  const info = recordInfo(rec);
+  let body = `<div class="v">${esc(info.value)}</div>`;
+  let acts = "";
+  if (info.open) acts += `<button class="btn sm primary" onclick="N.open(${js(info.open)})">Open</button>`;
+  if (rec.kind==="app") acts += `<button class="btn sm primary" onclick="N.openApp(${js(rec.value)})">Open app</button>`;
+  if (rec.kind==="wifi" && rec.wifi) {
+    const w = rec.wifi;
+    body = `<dl class="kv" style="margin-top:4px"><dt>Network</dt><dd>${esc(w.ssid||"")}</dd><dt>Password</dt><dd>${esc(w.password||"(none)")}</dd><dt>Security</dt><dd>${esc([w.auth,w.encryption].filter(Boolean).join(", "))}</dd></dl>`;
+    if (w.password) acts += `<button class="btn sm ghost" onclick="copy(${js(w.password)},'Password')">Copy password</button>`;
+  } else if (rec.kind==="contact") {
+    const lines = (rec.value||"").split(/\r?\n/).filter(l => /^(FN|ORG|TEL|EMAIL|URL)/i.test(l)).map(l => l.replace(/^[^:]*:/,"").replace(/\\([,;\\])/g,"$1"));
+    body = `<div class="v">${esc(lines.join("\n"))}</div>`;
+  }
+  if (info.value) acts += `<button class="btn sm ghost" onclick="copy(${js(rec.kind==="contact"?rec.value:info.value)})">Copy</button>`;
+  return `<div class="card"><div class="rec"><div class="ico">${svg(info.icon)}</div><div class="grow">
+    <div class="t">${esc(info.title)}</div>${body}
+    ${acts?`<div class="acts">${acts}</div>`:""}
+    <details style="margin:12px 0 0;border:0"><summary style="padding:4px 0;font-size:13px;color:var(--ink3);font-weight:600">Raw record</summary>
+    <div class="mono muted" style="font-size:12.5px">${esc(rec.tnf)} · ${esc(rec.type||"-")} · ${rec.bytes} bytes<br>${esc(rec.payloadHex||"")}</div></details>
+  </div></div></div>`;
+}
+
+function readText(r){
+  const lines = [`Tag Bench scan, ${new Date(r.time||Date.now()).toLocaleString("en-GB")}`,
+    `Chip: ${r.chip||r.ndefType||"Unknown"}`, `ID: ${r.uid}`, `Technologies: ${(r.techs||[]).join(", ")}`];
+  if (r.ndef) lines.push(`NDEF: ${r.ndefType}, ${r.used||0} of ${r.maxSize} bytes, ${r.writable?"writable":"locked"}`);
+  (r.records||[]).forEach((rec,i) => { const inf = recordInfo(rec); lines.push(`Record ${i+1}: ${inf.title}: ${inf.value}`); });
+  (r.details||[]).forEach(d => lines.push(`${d.k}: ${d.v}`));
+  return lines.join("\n");
+}
+function shareRead(r){ N.share(readText(r)); }
+function copyDump(r){ copy(r.dump.map(p=>String(p.page).padStart(3,"0")+": "+p.hex).join("\n"), "Memory"); }
+
+/* turn read records back into editable write records where possible */
+function toWritable(rec){
+  const k = rec.kind;
+  if (k==="uri") {
+    const u = rec.value||""; const lo = u.toLowerCase();
+    if (lo.startsWith("tel:")) return {kind:"phone", number:u.slice(4)};
+    if (lo.startsWith("mailto:")) {
+      const [to, q=""] = u.slice(7).split("?"); const p = new URLSearchParams(q);
+      return {kind:"email", to:decodeURIComponent(to), subject:p.get("subject")||"", body:p.get("body")||""};
+    }
+    if (lo.startsWith("sms:")) { const [n, q=""] = u.slice(4).split("?"); return {kind:"sms", number:n, body:new URLSearchParams(q).get("body")||""}; }
+    if (lo.startsWith("geo:")) return {kind:"geo", place:decodeURIComponent(u.slice(4).replace(/^0,0\?q=/,""))};
+    return {kind:"url", url:u};
+  }
+  if (k==="text"||k==="mimetext") return {kind:"text", text:rec.value||""};
+  if (k==="wifi" && rec.wifi) return {kind:"wifi", ssid:rec.wifi.ssid||"", password:rec.wifi.password||"", security:rec.wifi.password?"wpa2":"open"};
+  if (k==="app") return {kind:"app", package:rec.value};
+  if (k==="contact") {
+    const v = rec.value||""; const g = re => { const m = re.exec(v); return m ? m[1].trim().replace(/\\([,;\\])/g,"$1") : ""; };
+    return {kind:"contact", name:g(/^FN:(.*)$/mi), org:g(/^ORG:(.*)$/mi), tel:g(/^TEL[^:]*:(.*)$/mi), email:g(/^EMAIL[^:]*:(.*)$/mi), web:g(/^URL[^:]*:(.*)$/mi)};
+  }
+  return null;
+}
+function presetFrom(r){
+  const recs = (r.records||[]).map(toWritable);
+  if (recs.some(x => !x)) {
+    if (!r.raw) { toast("This tag's data can't be saved as a preset"); return; }
+    askName("Save as preset", "Some records can't be edited, so the tag data is saved exactly as it is.", "", name => {
+      D.presets.push({name, raw:r.raw, records:[]}); save(); toast("Preset saved");
+    });
+    return;
+  }
+  job = {records:recs, lock:false, repeat:false, name:""};
+  if (sheetKind) closeSheet();
+  go("write");
+  toast("Loaded into Write. Save it as a preset from there.");
+}
+function copyFrom(r){
+  if (!r.raw) { toast("Nothing to copy on this tag"); return; }
+  startWait({type:"write", raw:r.raw, lock:false, repeat:false}, "Hold the tag to copy onto", `Copying ${r.records.length} record${r.records.length===1?"":"s"} from ${r.uid}.`);
+}
+
+/* ---------- WRITE ---------- */
+function measureJob(){
+  if (!job.records.length) return null;
+  try { return JSON.parse(N.measure(JSON.stringify({records:job.records}))); } catch(e){ return null; }
+}
+function fitsText(bytes){
+  const tags = [["NTAG213",137],["NTAG215",496],["NTAG216",868]];
+  const fits = tags.filter(t => bytes <= t[1]).map(t => t[0]);
+  if (!fits.length) return {over:true, txt:`Needs ${bytes} bytes. That's too big for common NTAG tags.`};
+  return {over:false, txt:`Needs about ${bytes} bytes. Fits ${fits.join(", ")}.`};
+}
+function renderWrite(){
+  const v = $("v-write");
+  let h = nfcOffCard();
+  if (D.presets.length) {
+    h += `<h2>Presets</h2><div class="presets">` +
+      D.presets.map((p,i) => `<button class="preset" onclick="loadPreset(${i})">${esc(p.name)}</button>`).join("") +
+      `</div>`;
+  }
+  h += `<h2>${job.name ? "Editing preset: "+esc(job.name) : "What to write"}</h2>`;
+  if (job.raw) {
+    h += `<div class="card"><div class="rec"><div class="ico">${svg("copy")}</div><div class="grow"><div class="t">Copied tag data</div><div class="v">Saved exactly as read from the original tag</div></div>
+      <button class="icon-btn" aria-label="Remove" onclick="clearJob()">${svg("x")}</button></div></div>`;
+  } else if (!job.records.length) {
+    h += `<div class="empty">Nothing added yet. Pick what the tag should do below.</div>`;
+  } else {
+    job.records.forEach((r,i) => {
+      const t = TYPES[r.kind];
+      h += `<div class="card"><div class="rec"><div class="ico">${svg(t.icon)}</div><div class="grow"><div class="t">${esc(t.label)}</div><div class="v">${esc(recSummary(r))}</div></div>
+        <div class="row" style="gap:6px">
+        ${i>0?`<button class="icon-btn" aria-label="Move up" onclick="moveRec(${i})">${svg("up")}</button>`:""}
+        <button class="icon-btn" aria-label="Edit" onclick="editRec(${i})">${svg("edit")}</button>
+        <button class="icon-btn" aria-label="Remove" onclick="removeRec(${i})">${svg("x")}</button></div></div></div>`;
+    });
+  }
+  const m = job.raw ? null : measureJob();
+  if (m && m.ok) { const f = fitsText(m.bytes); h += `<div class="size ${f.over?"over":""}">${f.txt}</div>`; }
+  else if (m && !m.ok) h += `<div class="size over">${esc(m.error)}</div>`;
+
+  if (!job.raw) {
+    h += `<h2>${job.records.length ? "Add another" : "Add"}</h2><div class="types">` +
+      Object.entries(TYPES).map(([k,t]) => `<button class="type" onclick="newRec('${k}')">${svg(t.icon)}${esc(t.label)}</button>`).join("") + `</div>`;
+    if (job.records.length > 1) h += `<p class="muted" style="margin:8px 2px 0">When a phone taps the tag, most phones act on the first record only. Move the main one to the top.</p>`;
+  }
+
+  h += `<h2>Options</h2><div class="card" style="padding:4px 16px">
+    <label class="toggle"><div class="grow"><b>Write several tags</b><span class="muted">Keep going, one tag after another</span></div><input type="checkbox" class="sw" ${job.repeat?"checked":""} onchange="job.repeat=this.checked"></label>
+    <label class="toggle"><div class="grow"><b>Lock after writing</b><span class="muted">Permanent. The tag can never be changed again.</span></div><input type="checkbox" class="sw red" ${job.lock?"checked":""} onchange="job.lock=this.checked"></label>
+  </div>`;
+  const can = (job.raw || job.records.length) && !(m && !m.ok);
+  h += `<button class="btn primary big" ${can?"":"disabled"} onclick="writeNow()">Write to tag</button><div class="space"></div>
+    <div class="row"><button class="btn ghost grow" ${can?"":"disabled"} onclick="savePreset()">${job.name?"Update preset":"Save as preset"}</button>
+    ${job.name?`<button class="btn danger" onclick="deletePreset()">Delete preset</button>`:""}
+    ${(job.records.length||job.raw)?`<button class="btn ghost" onclick="clearJob()">Clear</button>`:""}</div>`;
+  v.innerHTML = h;
+}
+function clearJob(){ job = {records:[], lock:false, repeat:false, name:""}; renderWrite(); }
+function moveRec(i){ const r = job.records.splice(i,1)[0]; job.records.splice(i-1,0,r); renderWrite(); }
+function removeRec(i){ job.records.splice(i,1); renderWrite(); }
+function loadPreset(i){
+  const p = D.presets[i];
+  job = {records:structuredClone(p.records||[]), raw:p.raw, lock:false, repeat:false, name:p.name, idx:i};
+  renderWrite(); toast("Loaded "+p.name);
+}
+function savePreset(){
+  if (job.name && job.idx != null && D.presets[job.idx]) {
+    D.presets[job.idx] = {name:job.name, records:job.records, raw:job.raw}; save(); toast("Preset updated"); return;
+  }
+  const def = job.records.length ? recSummary(job.records[0]).slice(0,30) : "Copied tag";
+  askName("Save as preset", "Give it a short name so you can find it again.", def, name => {
+    D.presets.push({name, records:job.records, raw:job.raw}); save();
+    job.name = name; job.idx = D.presets.length-1; renderWrite(); toast("Preset saved");
+  });
+}
+function deletePreset(){
+  confirmBox("Delete this preset?", `"${esc(job.name)}" will be removed. Tags already written are not affected.`, "Delete", true, () => {
+    D.presets.splice(job.idx,1); save(); clearJob(); toast("Preset deleted");
+  });
+}
+function writeNow(){
+  const jobOut = job.raw ? {type:"write", raw:job.raw, lock:job.lock, repeat:job.repeat} : {type:"write", records:job.records, lock:job.lock, repeat:job.repeat};
+  const go2 = () => startWait(jobOut, job.repeat ? "Write several tags" : "Hold a tag to write",
+    job.lock ? "The tag will be locked after writing." : "Hold it still until the phone buzzes.");
+  if (job.lock) confirmBox("Lock tags after writing?", "Locked tags can never be changed or erased again. This can't be undone.", "Yes, write and lock", true, go2);
+  else go2();
+}
+
+/* record editor */
+let editIdx = -1, editKind = "";
+function newRec(kind){ editIdx = -1; editKind = kind; openEditor({kind, security:"wpa2"}); }
+function editRec(i){ editIdx = i; editKind = job.records[i].kind; openEditor(job.records[i]); }
+function openEditor(r){
+  const t = TYPES[r.kind];
+  let h = `<h3>${esc(t.label)}</h3>`;
+  t.fields.forEach(([k,label,type,ph]) => {
+    if (type==="seg") {
+      const cur = r[k]||"wpa2";
+      h += `<label class="f">${label}</label><div class="seg" id="seg-${k}">
+        <button type="button" data-v="wpa2" class="${cur!=="open"?"on":""}">Password (WPA2/3)</button>
+        <button type="button" data-v="open" class="${cur==="open"?"on":""}">Open, no password</button></div>`;
+    } else if (type==="area") {
+      h += `<label class="f" for="f-${k}">${label}</label><textarea class="in-f" id="f-${k}" placeholder="${esc(ph)}">${esc(r[k]||"")}</textarea>`;
+    } else {
+      h += `<label class="f" for="f-${k}">${label}</label><input class="in-f" id="f-${k}" type="${type==="tel"?"tel":type==="email"?"email":"text"}" ${type==="text"?'autocapitalize="off"':""} placeholder="${esc(ph)}" value="${esc(r[k]||"")}">`;
+    }
+  });
+  if (r.kind==="wifi") h += `<p class="muted">Android phones join the network when they tap the tag. iPhones may only show the details.</p>`;
+  if (r.kind==="app") h += `<p class="muted">Tapping the tag opens this app, or its Play Store page if it isn't installed. Android only.</p>`;
+  h += `<div class="err" id="edErr"></div><div class="row" style="margin-top:14px"><button class="btn ghost grow" onclick="closeSheet()">Cancel</button><button class="btn primary grow" onclick="saveEditor()">${editIdx<0?"Add":"Save"}</button></div>`;
+  openSheet("editor", h);
+  const seg = document.querySelector(".seg");
+  if (seg) seg.querySelectorAll("button").forEach(b => b.onclick = () => {
+    seg.querySelectorAll("button").forEach(x => x.classList.toggle("on", x===b));
+    syncWifi();
+  });
+  syncWifi();
+  const first = document.querySelector("#sheetIn .in-f"); if (first && editIdx<0) setTimeout(()=>first.focus(), 250);
+}
+function syncWifi(){
+  const pw = $("f-password"), on = document.querySelector("#seg-security button.on");
+  if (!pw || !on) return;
+  const open = on.dataset.v === "open";
+  pw.style.display = open ? "none" : ""; pw.previousElementSibling.style.display = open ? "none" : "";
+}
+function saveEditor(){
+  const t = TYPES[editKind]; const r = {kind:editKind};
+  t.fields.forEach(([k,,type]) => {
+    if (type==="seg") { const on = document.querySelector(`#seg-${k} button.on`); r[k] = on ? on.dataset.v : "wpa2"; }
+    else r[k] = $("f-"+k).value;
+  });
+  const m = JSON.parse(N.measure(JSON.stringify({records:[r]})));
+  if (!m.ok) { $("edErr").textContent = m.error; return; }
+  if (editIdx < 0) job.records.push(r); else job.records[editIdx] = r;
+  closeSheet(); renderWrite();
+}
+
+/* ---------- waiting for a tag ---------- */
+function startWait(jobOut, title, sub){
+  if (nfcState !== "on") { checkNfc(); if (nfcState!=="on") { toast(nfcState==="off"?"Turn on NFC first":"This phone has no NFC"); return; } }
+  const err = N.setMode(JSON.stringify(jobOut));
+  if (err) { toast(err); return; }
+  waiting = {type:jobOut.type, count:0, repeat:!!jobOut.repeat, title, onRead:jobOut.onRead};
+  const danger = jobOut.type==="erase" || jobOut.type==="lock" || jobOut.lock;
+  openSheet("wait", `<div class="wait">
+    <div class="radar"><i></i><i></i><i></i><b style="${danger?"background:var(--bad)":""}"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round">${I.nfc}</svg></b></div>
+    <h3 id="wTitle">${esc(title)}</h3><p class="muted" id="wSub">${esc(sub||"")}</p>
+    ${waiting.repeat?`<div class="count" id="wCount">0</div><div class="muted">written so far</div>`:""}
+    <div class="result" id="wRes"></div>
+    <button class="btn ${waiting.repeat?"primary":"ghost"} big" id="wBtn" onclick="stopWait()">${waiting.repeat?"Done":"Cancel"}</button></div>`);
+}
+function stopWait(){
+  waiting = null; N.setMode(JSON.stringify({type:"read"})); closeSheet();
+}
+function showRes(ok, msg){ const e = $("wRes"); if (!e) return; e.className = "result on " + (ok?"good":"bad"); e.textContent = msg; }
+
+/* called by the phone each time a tag is tapped */
+window.onTag = function(s){
+  let r; try { r = JSON.parse(s); } catch(e){ return; }
+  if (r.action === "read") {
+    if (!r.ok) { toast(r.error||"Couldn't read that tag"); return; }
+    addHistory(r);
+    if (waiting && waiting.onRead) { const f = waiting.onRead; f(r); return; }
+    if (waiting) return;
+    lastRead = r;
+    if (tab !== "read") go("read"); else renderRead();
+    return;
+  }
+  // write / erase / lock
+  if (!waiting) return;
+  if (!r.ok) {
+    showRes(false, r.error || "That didn't work. Try again.");
+    addHistory(r);
+    return;
+  }
+  addHistory(r);
+  let msg = r.action==="erase" ? "Tag erased." : r.action==="lock" ? "Tag locked. It can't be changed now." :
+    `Written${r.verified?" and checked":""}. ${r.bytes} bytes${r.maxSize?" of "+r.maxSize:""}.`;
+  if (r.action==="write" && r.locked) msg += " Locked.";
+  if (r.lockNote) msg += " " + r.lockNote;
+  if (r.formatted) msg += " Blank tag was set up first.";
+  showRes(true, msg);
+  if (waiting.repeat) {
+    waiting.count++; const c = $("wCount"); if (c) c.textContent = waiting.count;
+    $("wSub").textContent = "Take that tag away, then hold the next one.";
+  } else {
+    waiting = null;
+    const b = $("wBtn"); if (b) { b.textContent = "Done"; b.className = "btn primary big"; b.onclick = closeSheet; }
+    $("wTitle").textContent = "Done";
+    $("wSub").textContent = "";
+    setTimeout(() => { if (sheetKind==="wait" && !waiting) closeSheet(); }, 2200);
+  }
+};
+
+/* ---------- TOOLS ---------- */
+function renderTools(){
+  $("v-tools").innerHTML = nfcOffCard() + `
+    <h2>Tag tools</h2>
+    <button class="tool" onclick="toolCopy()"><div class="ico">${svg("copy")}</div><div class="grow"><b>Copy a tag</b><span class="muted">Read one tag, then write the same data onto another</span></div></button>
+    <button class="tool" onclick="toolErase()"><div class="ico red">${svg("erase")}</div><div class="grow"><b>Erase a tag</b><span class="muted">Wipe its data so it can be reused</span></div></button>
+    <button class="tool" onclick="toolLock()"><div class="ico red">${svg("lock")}</div><div class="grow"><b>Lock a tag</b><span class="muted">Make it read-only forever</span></div></button>
+    <h2>Settings</h2>
+    <div class="card" style="padding:4px 16px">
+      <label class="toggle"><div class="grow"><b>Buzz on each tap</b><span class="muted">Short buzz when it works, double buzz when it doesn't</span></div>
+      <input type="checkbox" class="sw" ${D.settings.vibrate?"checked":""} onchange="D.settings.vibrate=this.checked;N.setVibrate(this.checked);save()"></label>
+    </div>
+    <h2>About</h2>
+    <div class="card"><b>Tag Bench</b> <span class="muted">version ${esc(window.BUILD||"")}</span>
+    <p class="muted" style="margin:6px 0 0">Works with NFC Forum tags such as NTAG213, 215 and 216. MIFARE Classic cards can only be identified, not read inside.</p></div>`;
+}
+function toolCopy(){
+  startWait({type:"read", onRead:null}, "Hold the tag to copy from", "Step 1 of 2");
+  waiting.onRead = r => {
+    if (!r.raw || !(r.records||[]).length) { showRes(false, "That tag has no data to copy. Try another."); return; }
+    const err = N.setMode(JSON.stringify({type:"write", raw:r.raw}));
+    if (err) { showRes(false, err); return; }
+    waiting.onRead = null; waiting.type = "write";
+    $("wTitle").textContent = "Now hold the tag to copy onto";
+    $("wSub").textContent = `Step 2 of 2. Copying ${r.records.length} record${r.records.length===1?"":"s"}. Take the first tag away first.`;
+    showRes(true, "Got it. Read " + (r.chip||"tag") + " " + r.uid + ".");
+  };
+}
+function toolErase(){
+  confirmBox("Erase a tag?", "Everything stored on the next tag you tap will be wiped.", "Erase", true,
+    () => startWait({type:"erase"}, "Hold the tag to erase", "Hold it still until the phone buzzes."));
+}
+function toolLock(){
+  confirmBox("Lock a tag forever?", "The next tag you tap becomes read-only. It can never be changed, erased or unlocked again, by any app.", "Lock it", true,
+    () => startWait({type:"lock"}, "Hold the tag to lock", "This is permanent."));
+}
+
+/* ---------- HISTORY ---------- */
+let histQuery = "", histView = null;
+function histTitle(r){
+  if (r.action==="read") {
+    const first = (r.records||[])[0];
+    return first ? recordInfo(first).value || recordInfo(first).title : (r.chip||"Tag") + (r.ndef?" (empty)":"");
+  }
+  if (r.ok) return {write:"Written", erase:"Erased", lock:"Locked"}[r.action] || r.action;
+  return ({write:"Write", erase:"Erase", lock:"Lock"}[r.action] || r.action) + " failed: " + (r.error||"");
+}
+function renderHistory(){
+  const q = histQuery.toLowerCase();
+  const list = D.history.map((r,i) => ({r,i})).filter(({r}) => !q || (histTitle(r) + " " + JSON.stringify(r)).toLowerCase().includes(q));
+  let h = `<input class="search" id="hq" placeholder="Search history" value="${esc(histQuery)}">`;
+  if (!D.history.length) h += `<div class="empty">Tags you read and write will appear here.</div>`;
+  else if (!list.length) h += `<div class="empty">Nothing matches.</div>`;
+  list.slice(0,200).forEach(({r,i}) => {
+    const cls = r.action==="read" ? "" : r.ok ? "w" : "x";
+    const ic = r.action==="read" ? "tag" : r.action==="erase" ? "erase" : r.action==="lock" ? "lock" : "edit";
+    h += `<div class="hitem" onclick="openHist(${i})"><div class="ico ${cls}">${svg(ic)}</div><div class="grow">
+      <b>${esc(histTitle(r))}</b><div class="muted">${esc(new Date(r.time).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))} · ${esc(r.chip||"")} ${esc(r.uid||"")}</div></div></div>`;
+  });
+  if (D.history.length) h += `<div class="space"></div><div class="row wrap">
+    <button class="btn sm ghost" onclick="exportCsv()">Export CSV</button>
+    <button class="btn sm ghost" onclick="exportJson()">Back up everything</button>
+    <button class="btn sm danger" onclick="clearHistory()">Clear history</button></div>`;
+  $("v-history").innerHTML = h;
+  const inp = $("hq");
+  inp.oninput = () => { histQuery = inp.value; const pos = inp.selectionStart; renderHistory(); const n = $("hq"); n.focus(); n.setSelectionRange(pos,pos); };
+}
+function openHist(i){
+  const r = D.history[i]; histView = r;
+  let h;
+  if (r.action==="read") h = readView(r, false);
+  else h = `<h3>${esc(histTitle(r))}</h3><dl class="kv" style="margin-top:12px"><dt>When</dt><dd>${esc(new Date(r.time).toLocaleString("en-GB"))}</dd>
+    <dt>Tag ID</dt><dd>${esc(r.uid||"")}</dd>${r.bytes?`<dt>Size</dt><dd>${r.bytes} bytes</dd>`:""}
+    ${r.verified!=null?`<dt>Checked</dt><dd>${r.verified?"Yes":"No"}</dd>`:""}${r.locked?`<dt>Locked</dt><dd>Yes</dd>`:""}</dl>`;
+  h += `<div class="row" style="margin-top:14px"><button class="btn ghost grow" onclick="deleteHist(${i})">Delete</button><button class="btn primary grow" onclick="closeSheet()">Close</button></div>`;
+  openSheet("hist", h);
+}
+function deleteHist(i){ D.history.splice(i,1); save(); closeSheet(); renderHistory(); }
+function clearHistory(){ confirmBox("Clear all history?", "Presets are kept. This can't be undone.", "Clear", true, () => { D.history = []; save(); renderHistory(); }); }
+function stamp(){ const d = new Date(), p = n => String(n).padStart(2,"0"); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; }
+function exportCsv(){
+  const q = s => `"${String(s==null?"":s).replace(/"/g,'""')}"`;
+  const rows = [["Time","Action","OK","Chip","Tag ID","Content","Bytes"].join(",")];
+  D.history.forEach(r => rows.push([new Date(r.time).toISOString(), r.action, r.ok?"yes":"no", r.chip||r.ndefType||"", r.uid||"",
+    r.action==="read" ? (r.records||[]).map(x => recordInfo(x).value).join(" | ") : (r.error||""), r.used!=null?r.used:(r.bytes||"")].map(q).join(",")));
+  toast(N.exportFile(`INT_TagBench_History_${stamp()}.csv`, "text/csv", rows.join("\n")));
+}
+function exportJson(){ toast(N.exportFile(`INT_TagBench_Backup_${stamp()}.json`, "application/json", JSON.stringify(D, null, 1))); }
+
+/* ---------- sheets & dialogs ---------- */
+function openSheet(kind, html){
+  sheetKind = kind; $("sheetIn").innerHTML = `<div class="grab"></div>` + html;
+  $("scrim").classList.add("on"); requestAnimationFrame(() => $("sheet").classList.add("on"));
+}
+function closeSheet(){
+  if (sheetKind==="wait" && waiting) { stopWait(); return; }
+  sheetKind = null; $("sheet").classList.remove("on"); $("scrim").classList.remove("on");
+  if (tab==="history") renderHistory();
+}
+$("scrim").onclick = () => closeSheet();
+function confirmBox(title, text, yes, danger, fn){
+  openSheet("confirm", `<h3>${esc(title)}</h3><p class="muted">${text}</p>
+    <div class="row" style="margin-top:16px"><button class="btn ghost grow" onclick="closeSheet()">Cancel</button>
+    <button class="btn ${danger?"danger":"primary"} grow" id="cYes">${esc(yes)}</button></div>`);
+  $("cYes").onclick = () => { closeSheet(); setTimeout(fn, 230); };
+}
+function askName(title, text, def, fn){
+  openSheet("name", `<h3>${esc(title)}</h3><p class="muted">${esc(text)}</p><input class="in-f" id="nm" value="${esc(def)}" maxlength="40">
+    <div class="err" id="nmErr"></div><div class="row" style="margin-top:12px"><button class="btn ghost grow" onclick="closeSheet()">Cancel</button><button class="btn primary grow" id="nmOk">Save</button></div>`);
+  setTimeout(() => $("nm").focus(), 250);
+  $("nmOk").onclick = () => { const v = $("nm").value.trim(); if (!v) { $("nmErr").textContent = "Give it a name"; return; } closeSheet(); fn(v); };
+}
+window.onBack = function(){
+  if (sheetKind) { closeSheet(); return true; }
+  if (tab !== "read") { go("read"); return true; }
+  if (lastRead) { lastRead = null; renderRead(); return true; }
+  return false;
+};
+
+checkNfc();
+render();
+</script>
+</body>
+</html>
